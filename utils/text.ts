@@ -1,6 +1,9 @@
 import type { Settings } from "~/types/settings";
 import { convertDarkHexToLightRGBA } from '#server/utils/color';
 
+const escape_html = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
 function strip_dollar_markers(text: string): string {
     let result = '';
     let index = 0;
@@ -53,13 +56,12 @@ export function process_text<ty extends string | null>(_text: ty, settings: Sett
     text = text.replace(/{NON_BREAK_SPACE}/g, ' ');
     text = text.replace(/{SPRITE_PRESET.*?}/gi, '');
     text = text.replace(
-        /<color=(#[A-Fa-f0-9]{6,8})>(.*?)<\/color>/g,
+        /<color=(#[A-Fa-f0-9]{6}(?:[A-Fa-f0-9]{2})?)>(.*?)<\/color>/g,
         (_match, color, content) => {
             return `<span class="colored_content" style="color:${convertDarkHexToLightRGBA(color)}">${content}</span>`;
         }
     );
 
-    text = text.replace(/{NICKNAME}/g, (_match) => { return settings.traveller_name || t('settings.default_traveller_name'); });
     text = text.replace(/{M#([^{}]+)}/g, (_match, content) => { return settings.traveller == 'aether' ? content : ''; });
     text = text.replace(/{F#([^{}]+)}/g, (_match, content) => { return settings.traveller == 'lumine' ? content : ''; });
     text = text.replace(/{MATEAVATAR#SEXPRO\[INFO_MALE_PRONOUN_BOYD\|INFO_FEMALE_PRONOUN_GIRLD\]}/g,
@@ -67,13 +69,6 @@ export function process_text<ty extends string | null>(_text: ty, settings: Sett
     );
     text = text.replace(/{PLAYERAVATAR#SEXPRO\[INFO_MALE_PRONOUN_HE\|INFO_FEMALE_PRONOUN_SHE\]}/g,
         (_match) => { return settings.traveller == 'lumine' ? t('text.pronoun_she') : t('text.pronoun_he'); }
-    );
-
-    text = text.replace(
-        /{REALNAME\[ID\((1|2)\)(?:\|(?:HOSTONLY|SHOWHOST|DELAYHANDLE)\((?:true|false)\))*\]}/g,
-        (_match, id) => id === '1'
-            ? settings.wanderer_name || t('settings.default_wanderer_name')
-            : settings.littleone_name || t('settings.default_littleone_name'),
     );
 
     text = text.replace(/{TIMEZONE}/g, (_match) => { return ''; });
@@ -90,6 +85,14 @@ export function process_text<ty extends string | null>(_text: ty, settings: Sett
     text = text.replace(
         /{[^{}]+}/g,
         (_match) => {
+            // Personal names are plain text, not source markup. Substitute last
+            // so names containing #, braces or entity-like text stay literal.
+            if (_match === '{NICKNAME}') return escape_html(settings.traveller_name
+                || String(t('settings.default_traveller_name')));
+            const real_name = _match.match(/^{REALNAME\[ID\((1|2)\)(?:\|(?:HOSTONLY|SHOWHOST|DELAYHANDLE)\((?:true|false)\))*\]}$/);
+            if (real_name) return escape_html(real_name[1] === '1'
+                ? settings.wanderer_name || String(t('settings.default_wanderer_name'))
+                : settings.littleone_name || String(t('settings.default_littleone_name')));
             console.error(`Unprocessed placeholder: ${_match}`);
             return '';
         }

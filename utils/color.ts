@@ -2,12 +2,12 @@
 
 // 辅助：HEX → RGBA
 function hexToRgba(hex: string): { r: number, g: number, b: number, a: number } | null {
-  if (!/^#([0-9A-Fa-f]{8})$/.test(hex)) return null;
+  if (!/^#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?$/.test(hex)) return null;
 
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
   const b = parseInt(hex.slice(5, 7), 16);
-  const a = parseInt(hex.slice(7, 9), 16) / 255;
+  const a = hex.length === 7 ? 1 : parseInt(hex.slice(7, 9), 16) / 255;
 
   return { r, g, b, a };
 }

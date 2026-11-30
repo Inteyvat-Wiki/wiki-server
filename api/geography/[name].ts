@@ -25,6 +25,7 @@ export default defineEventHandler(async (event): Promise<DisplayResponse<'geogra
             image: rawdata.image,
             type: rawdata.type,
             area: rawdata.area,
+            ...(rawdata.map_link ? { map_link: rawdata.map_link } : {}),
             tabs: rawdata.tabs.map(tab => ({
                 name: process_text(tab.name, settings, t),
                 description: process_text(tab.description, settings, t)

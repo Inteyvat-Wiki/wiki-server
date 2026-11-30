@@ -1,12 +1,11 @@
 import type { ContentCategory, ContentContractMap, ExportDocument, ContentPages } from '@inteyvat-wiki/wiki-contracts/registry';
-import { isContentCategory } from '@inteyvat-wiki/wiki-contracts/registry';
+import { isContentCategory, DEEP_CONTENT_GUARDS } from '@inteyvat-wiki/wiki-contracts/registry';
 import { isPageDataTrait } from '@inteyvat-wiki/wiki-contracts/common';
 import { is_archive_category, is_misc_type, TUTORIAL_CATEGORIES } from '@inteyvat-wiki/wiki-contracts/category';
 import { isLoadingSituation, isMessageKind } from '@inteyvat-wiki/wiki-contracts/misc';
 import { ARCHIVE_TYPES, CARD_TYPES } from '@inteyvat-wiki/wiki-contracts/archive';
 import { isWikiId } from '@inteyvat-wiki/wiki-contracts/ids';
 import type { Menu } from '@inteyvat-wiki/wiki-contracts/menu';
-import { isOutfitItem, isOutfitPage } from '@inteyvat-wiki/wiki-contracts/outfit';
 
 function record(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -52,7 +51,7 @@ function check_directory_metadata(category: ContentCategory, value: Record<strin
 /** INTERNAL TRUST BOUNDARY, not a deep validator.
  * Published exporter output is trusted only after the checks below. Nested documents
  * (skills, dialogues, complete message graphs, etc.) and category-specific page
- * fields are NOT exhaustively validated, except outfit's complete published-shape guards.
+ * fields are NOT exhaustively validated, except the seven categories registered in DEEP_CONTENT_GUARDS.
  * Keep the unchecked conversion here, never
  * reintroduce caller-selected result types into read_object/read_pages.
  */
@@ -65,7 +64,6 @@ function trust_export<C extends ContentCategory, K extends 'document' | 'page'>(
 export function accept_export_document<C extends ContentCategory>(category: C, value: unknown): ExportDocument<C> {
     assert_content_category(category);
     if (!record(value)) throw new Error(`Invalid ${category} document container`);
-    if (category === 'outfit' && !isOutfitItem(value)) throw new Error('Invalid outfit document');
     check_directory_metadata(category, value);
     if (category === 'misc') {
         if (value.loading_situations !== undefined && (!Array.isArray(value.loading_situations)
@@ -77,6 +75,8 @@ export function accept_export_document<C extends ContentCategory>(category: C, v
             throw new Error('Invalid message thread kinds');
         }
     }
+    const guard = DEEP_CONTENT_GUARDS[category];
+    if (guard && !guard.document(value)) throw new Error(`Invalid ${category} document`);
     return trust_export(category, 'document', value);
 }
 
@@ -85,7 +85,8 @@ export function accept_content_pages<C extends ContentCategory>(category: C, val
     if (!Array.isArray(value)) throw new Error(`Invalid ${category} pages container`);
     return value.map(page => {
         if (!isPageDataTrait(page) || !record(page)) throw new Error(`Invalid ${category} base page`);
-        if (category === 'outfit' && !isOutfitPage(page)) throw new Error('Invalid outfit page');
+        const guard = DEEP_CONTENT_GUARDS[category];
+        if (guard && !guard.page(page)) throw new Error(`Invalid ${category} page`);
         check_directory_metadata(category, page);
         return trust_export(category, 'page', page);
     });
