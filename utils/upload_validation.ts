@@ -71,8 +71,12 @@ export async function validate_upload_dataset(root: string, manifest: UploadMani
     };
     try {
         parse_menu(await json('common/menu.json'));
-        const maps = await json('common/maps.json');
-        if (!record(maps) || !Object.values(maps).every(ids => Array.isArray(ids) && ids.every(isWikiId))) invalid();
+        // Older exports may retain this index; current native maps use the
+        // bilingual catalogue/scenes and task dependency documents below.
+        if (files.has('common/maps.json')) {
+            const maps = await json('common/maps.json');
+            if (!record(maps) || !Object.values(maps).every(ids => Array.isArray(ids) && ids.every(isWikiId))) invalid();
+        }
         for (const category of CONTENT_CATEGORIES) {
             const rawIds = await json(`common/${category}/ids.json`);
             const ids = parse_id_index(rawIds);
@@ -98,7 +102,8 @@ export async function validate_upload_dataset(root: string, manifest: UploadMani
                 for (const id of ids) {
                     const document = await json(`${lang}/${category}/items/${id}.json`);
                     accept_export_document(category, document);
-                    // Existing shared guards are deliberately shallow except outfit/maps.
+                    // Categories registered in DEEP_CONTENT_GUARDS have complete
+                    // structural checks. Others retain explicitly shallow guards.
                     if (!record(document) || !(typeof document.name === 'string' || (category === 'task' && document.name === null))) invalid();
                 }
                 const prefix = `${lang}/${category}/items/`;

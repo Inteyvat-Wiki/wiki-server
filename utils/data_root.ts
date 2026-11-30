@@ -80,6 +80,14 @@ export function get_wiki_data_root(): string {
     return release ? join(wiki_publish_paths(base).releases, release) : base;
 }
 
+/** Describe the already pinned request, not a newer current.json read. Legacy
+ * in-place exports have no immutable release identity and cannot offer this guarantee. */
+export function get_wiki_data_release(): string {
+    const root = get_wiki_data_root();
+    const release = relative(wiki_publish_paths(get_wiki_base_root()).releases, root);
+    return RELEASE_ID.test(release) ? release : 'legacy';
+}
+
 /** Wrap the complete response, including asynchronous nested readers, in one snapshot. */
 export function with_wiki_data_root<T>(callback: () => T): T {
     return requestRoot.run(get_wiki_data_root(), callback);
