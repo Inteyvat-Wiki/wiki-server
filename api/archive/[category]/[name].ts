@@ -13,7 +13,7 @@ export default defineEventHandler(async (event): Promise<DisplayResponse<import(
     try {
         const lang = get_lang(event);
         const settings = parse_settings(getQuery(event).settings);
-        const processor = create_archive_processor(settings, create_i18n(lang).global.t);
+        const processor = create_archive_processor(settings, create_i18n(lang).global.t, category);
         return processor.item(await read_object(category, event.context.params?.name, lang));
     } catch (error) {
         if (isError(error)) throw error;

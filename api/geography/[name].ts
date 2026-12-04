@@ -3,10 +3,9 @@ import { isError } from 'h3';
 import { read_object } from '#server/utils/page';
 import { get_lang } from '#server/utils/lang';
 import type { LocaleCode } from '~~/shared/i18n';
-import type { Geography } from '@inteyvat-wiki/wiki-contracts/geography';
 import { create_i18n } from '#server/utils/i18n';
-import { process_text } from '~~/server/utils/text';
 import { parse_settings } from '#server/utils/settings';
+import { response_text } from '#server/utils/response_text';
 
 export default defineEventHandler(async (event): Promise<DisplayResponse<'geography'>> => {
     const lang: LocaleCode = get_lang(event);
@@ -17,23 +16,7 @@ export default defineEventHandler(async (event): Promise<DisplayResponse<'geogra
     const name = event.context.params?.name;
 
     try {
-        const rawdata: Geography = await read_object('geography', name, lang);
-
-        let res: Geography = {
-            name: process_text(rawdata.name, settings, t),
-            description: process_text(rawdata.description, settings, t),
-            image: rawdata.image,
-            type: rawdata.type,
-            area: rawdata.area,
-            ...(rawdata.map_link ? { map_link: rawdata.map_link } : {}),
-            tabs: rawdata.tabs.map(tab => ({
-                name: process_text(tab.name, settings, t),
-                description: process_text(tab.description, settings, t)
-            }))
-        };
-
-        return res;
-
+        return response_text('geography', 'item', await read_object('geography', name, lang), settings, t);
     } catch (error) {
         if (isError(error)) throw error;
         console.error(error);

@@ -6,7 +6,8 @@ import type { LocaleCode } from '~~/shared/i18n';
 import type { Character } from '~/types/character';
 import type { Character as RawCharacter } from '#server/types/raw_character';
 import { create_i18n } from '#server/utils/i18n';
-import { process_text } from '#server/utils/text';
+import { response_text } from '#server/utils/response_text';
+import { character_parameter_text } from '#server/utils/character_parameters';
 import { parse_settings } from '#server/utils/settings';
 import { round, round_string } from '#server/utils/value';
 
@@ -36,7 +37,7 @@ export default defineEventHandler(async (event): Promise<DisplayResponse<'charac
     try {
         const rawdata: RawCharacter = await read_object('character', name, lang);
         let res: Character = {
-            name: process_text(rawdata.name, settings, t),
+            name: rawdata.name,
             icon: rawdata.icon,
             splash: rawdata.splash,
             element: rawdata.element,
@@ -73,6 +74,7 @@ export default defineEventHandler(async (event): Promise<DisplayResponse<'charac
             if (link_desc.id) links[`N${link_desc.id}`] = ++count;
         }
 
+        const resolve_body_parameters = character_parameter_text(rawdata);
         function parse_details(text: string, params: Record<string, number[]> | null) {
             let values: string[] = [];
             let [title, value_text] = text.split('|');
@@ -106,25 +108,21 @@ export default defineEventHandler(async (event): Promise<DisplayResponse<'charac
             }
 
             return {
-                title: process_text(title || '', settings, t),
+                title: title || '',
                 value: values,
             };
         }
-        function process_text_with_link(text: string): string {
+        function prepare_character_text(text: string): string {
             if (!text) return text;
-            text = text.replace(
+            return resolve_body_parameters(text).replace(
                 /{LINK#([A-Z0-9]+)}([^{}]+){\/LINK}/g,
                 (_match, id, content) => {
                     return `<span class="linked_content" data-id="${links[id]}">${content}</span>`;
                 }
             );
-            return process_text(text, settings, t);
         }
 
-        for (let info of rawdata.info) {
-            info.description = process_text_with_link(info.description);
-            res.info.push(info);
-        }
+        res.info = rawdata.info;
 
         res.stats.hp = get_character_stats_list(rawdata.stats.hp);
         res.stats.atk = get_character_stats_list(rawdata.stats.atk);
@@ -132,7 +130,7 @@ export default defineEventHandler(async (event): Promise<DisplayResponse<'charac
         for (let stat of rawdata.stats.substats) {
             const val = get_character_substats_list(stat.value);
             res.stats.substats.push({
-                name: process_text(stat.name, settings, t),
+                name: stat.name,
                 value: val,
             });
         }
@@ -163,10 +161,10 @@ export default defineEventHandler(async (event): Promise<DisplayResponse<'charac
 
                 res.skills.push({
                     id: links[`S${skill.id}`] || null,
-                    title: process_text_with_link(skill.title),
+                    title: skill.title,
                     sub_title: sub_title,
                     icon: skill.icon,
-                    description: process_text_with_link(skill.description),
+                    description: skill.description,
                     details: details,
                 });
             }
@@ -184,10 +182,10 @@ export default defineEventHandler(async (event): Promise<DisplayResponse<'charac
 
             res.talents.push({
                 id: links[`P${talent.id}`] || null,
-                title: process_text_with_link(talent.title),
+                title: talent.title,
                 sub_title: sub_title,
                 icon: talent.icon,
-                description: process_text_with_link(talent.description),
+                description: talent.description,
             });
         }
         {
@@ -195,46 +193,46 @@ export default defineEventHandler(async (event): Promise<DisplayResponse<'charac
             for (let constellation of rawdata.constellations) {
                 res.constellations.push({
                     id: links[`T${constellation.id}`] || null,
-                    title: process_text_with_link(constellation.title),
+                    title: constellation.title,
                     sub_title: t(`constellation.constellation${++index}`),
                     icon: constellation.icon,
-                    description: process_text_with_link(constellation.description),
+                    description: constellation.description,
                 })
             }
         }
         for (let link_desc of rawdata.link_description) {
             res.link_description.push({
                 id: links[`N${link_desc.id}`] || 0,
-                title: process_text_with_link(link_desc.title),
-                description: process_text_with_link(link_desc.description),
+                title: link_desc.title,
+                description: link_desc.description,
             })
         }
         for (let story of rawdata.stories) {
             res.stories.push({
-                title: process_text_with_link(story.title),
-                content: process_text_with_link(story.content),
-                tips: story.tips.map((tip) => process_text_with_link(tip)),
+                title: story.title,
+                content: story.content,
+                tips: story.tips,
             })
         }
         for (let voiceover of rawdata.voiceovers) {
             if (voiceover.type === 'dialog') {
                 res.voiceovers.push({
-                    title: process_text_with_link(voiceover.title),
+                    title: voiceover.title,
                     type: voiceover.type,
-                    content: process_text_with_link(voiceover.content),
-                    tips: voiceover.tips.map((tip) => process_text_with_link(tip)),
+                    content: voiceover.content,
+                    tips: voiceover.tips,
                 })
             }
         }
         for (let image of rawdata.images) {
             res.images.push({
-                title: process_text_with_link(image.title),
+                title: image.title,
                 image: image.image,
-                description: image.description ? process_text_with_link(image.description) : null,
+                description: image.description ?? null,
             })
         }
 
-        return res;
+        return response_text('character', 'item', res, settings, t, prepare_character_text);
 
     } catch (error) {
         if (isError(error)) throw error;

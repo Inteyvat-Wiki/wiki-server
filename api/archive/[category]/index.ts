@@ -13,7 +13,7 @@ export default defineEventHandler(async (event): Promise<ContentPages<import('@i
     try {
         const lang = get_lang(event);
         const settings = parse_settings(getQuery(event).settings);
-        const processor = create_archive_processor(settings, create_i18n(lang).global.t);
+        const processor = create_archive_processor(settings, create_i18n(lang).global.t, category);
         return (await read_pages(category, lang)).map(processor.page);
     } catch (error) {
         if (isError(error)) throw error;

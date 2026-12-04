@@ -1,3 +1,4 @@
+import { map_response_text } from '#server/utils/map_response_text';
 import { isMapScene, isMapSceneIndex } from '@inteyvat-wiki/wiki-contracts/map';
 import { read_lang } from '#server/utils/read';
 import { get_lang } from '#server/utils/lang';
@@ -12,5 +13,5 @@ export default defineEventHandler(async event => {
     if (!index.scenes.some(scene => scene.id === id)) throw createError({ statusCode: 404, message: 'Map scene not found' });
     const value = await read_lang(`map/scenes/${id}`, lang);
     if (!isMapScene(value) || value.id !== id) throw createError({ statusCode: 500, message: 'Invalid map scene export' });
-    return value;
+    return map_response_text('scene', value, event);
 });

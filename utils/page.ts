@@ -5,10 +5,10 @@ import { assert_content_category, accept_export_document, accept_content_pages, 
 
 import { isWikiId } from '@inteyvat-wiki/wiki-contracts/ids';
 
-async function read_id_index(category: ContentCategory): Promise<Set<string>> {
-    // Data can be replaced without restarting the server; keep snapshots local to each read.
-    return parse_id_index(await read_common(`${category}/ids`));
-}
+import { memo_scan_read } from './scan_scope';
+
+const read_id_index = memo_scan_read(async (category: ContentCategory) =>
+    parse_id_index(await read_common(`${category}/ids`)));
 
 export async function is_data_id(category: ContentCategory, id: unknown): Promise<boolean> {
     assert_content_category(category);

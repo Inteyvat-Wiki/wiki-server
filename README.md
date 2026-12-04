@@ -8,6 +8,10 @@
 
 `utils/read.ts` 与只读的 `routes/images/[...path].ts` 共用该根目录；后者只提供 `images/` 内的图片，支持 GET/HEAD 与条件缓存，拒绝路径越界及逃逸符号链接。图片不经构建复制。父仓库的 `scripts/check_data_root.mjs` 提供独立及编译产物回归。
 
+## 搜索后端
+
+详情 API 的可选参数 `q` 和全站 `GET /api/search` 只搜索替换后的声明字段。索引由服务端从展示 API 构建，不随 wiki-data 上传；上传发布成功后自动更新。管理端 `GET/POST /api/admin/search` 沿用下述鉴权。完整的字段路径示例、响应格式、SQLite 存储与旧式本地数据的手动重建说明见 Wiki 主仓库 README 的“服务端搜索”。
+
 ## 完整数据集上传
 
 `GET /api/admin/data` 和 `POST /api/admin/data` 是仅供受信任发布工具使用的管理接口。设置服务端环境变量 `WIKI_UPLOAD_TOKEN` 为由随机 32 字节生成的 64 位小写十六进制密钥；未设置、空值或格式不合法均返回 503。客户端仅通过 `Authorization: Bearer <token>` 提交，服务端对固定长度 SHA-256 摘要作恒定时间比较。认证先于任何请求体读取，不接受查询字符串或 Cookie，拒绝任何 `Origin`，不启用 CORS，不记录密钥、请求头或上传内容。密钥保存在环境/密钥管理服务中，不进入 Nuxt public 配置、URL、仓库或命令行参数。

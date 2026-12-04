@@ -3,10 +3,9 @@ import type { InlineLinkInfo } from '@inteyvat-wiki/wiki-contracts/inline_link';
 import { read_pages } from '#server/utils/page';
 import { get_lang } from '#server/utils/lang';
 import { create_i18n } from '#server/utils/i18n';
-import { process_text } from '#server/utils/text';
+import { response_text } from '#server/utils/response_text';
 import { parse_settings } from '#server/utils/settings';
 import type { PageDataTrait } from '@inteyvat-wiki/wiki-contracts/common';
-import { create_archive_text_processor } from '#server/utils/archive_text';
 
 const summaries = new Map<string, Promise<Map<string, PageDataTrait>>>();
 
@@ -34,11 +33,6 @@ export default defineEventHandler(async (event): Promise<InlineLinkInfo> => {
     const t = create_i18n(lang).global.t;
     const settings = parse_settings(getQuery(event).settings);
     const name = page.name || (category === 'task' ? t('travel-log.hidden_task') : id);
-    const display_name = ['serenitea', 'tcg', 'miliastra', 'misc', 'outfit'].includes(category)
-        ? create_archive_text_processor(settings, t)(name)
-        : category === 'chapter-group' ? name : process_text(name, settings, t);
-    return {
-        name: display_name,
-        ...(page.icon ? { icon: page.icon } : {}),
-    };
+    const summary = { name, ...(page.icon ? { icon: page.icon } : {}) };
+    return page.name ? response_text(folder, 'page', summary, settings, t) : summary;
 });

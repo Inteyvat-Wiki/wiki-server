@@ -1,9 +1,6 @@
-import { process_text } from '#server/utils/text';
+import { escape_html, process_text } from '#server/utils/text';
 import { convertDarkHexToLightRGBA } from '#server/utils/color';
 import type { Settings } from '~/types/settings';
-
-const escape_html = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // Shared by archives and misc: only markup generated here may reach InlineText's SSR path.
 export function create_archive_text_processor(settings: Settings, t: Function) {

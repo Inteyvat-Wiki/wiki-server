@@ -6,7 +6,7 @@ import type { LocaleCode } from '~~/shared/i18n';
 import type { Weapon } from '~/types/weapon';
 import type { Weapon as RawWeapon } from '#server/types/raw_weapon';
 import { create_i18n } from '#server/utils/i18n';
-import { process_text } from '~~/server/utils/text';
+import { response_text } from '#server/utils/response_text';
 import { parse_settings } from '#server/utils/settings';
 import { round, round_string } from '#server/utils/value';
 
@@ -50,33 +50,33 @@ export default defineEventHandler(async (event): Promise<DisplayResponse<'weapon
             });
 
             return {
-                name: process_text(rawdata.effect.name, settings, t),
-                description: process_text(description, settings, t),
+                name: rawdata.effect.name,
+                description: description,
             }
         }
 
         let res: Weapon = {
-            name: process_text(rawdata.name, settings, t),
+            name: rawdata.name,
             icon: rawdata.icon,
             awaken_icon: rawdata.awaken_icon,
             type: rawdata.type,
             star: rawdata.star,
             stats: {
                 base: get_weapon_stats_list(rawdata.stats.base),
-                substats_name: process_text(rawdata.stats.substats_name, settings, t),
+                substats_name: rawdata.stats.substats_name,
                 substats: get_weapon_substats_list(rawdata.stats.substats || []),
             },
             effect: get_weapon_effect(),
-            description: process_text(rawdata.description, settings, t),
-            story: rawdata.story.map(text => process_text(text, settings, t)),
+            description: rawdata.description,
+            story: rawdata.story,
             refine_material: rawdata.refine_material ? {
-                name: process_text(rawdata.refine_material.name, settings, t),
+                name: rawdata.refine_material.name,
                 icon: rawdata.refine_material.icon,
-                description: process_text(rawdata.refine_material.description, settings, t),
+                description: rawdata.refine_material.description,
             } : null
         };
 
-        return res;
+        return response_text('weapon', 'item', res, settings, t);
 
     } catch (error) {
         if (isError(error)) throw error;
