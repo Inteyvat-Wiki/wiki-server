@@ -1,6 +1,6 @@
 import type { H3Event } from 'h3';
 import { getQuery } from 'h3';
-import { map_text_fields, transform_text_fields } from '~~/shared/text_fields';
+import { map_text_fields, transform_text_fields } from './text_fields';
 import { create_i18n } from './i18n';
 import { get_lang } from './lang';
 import { parse_settings } from './settings';

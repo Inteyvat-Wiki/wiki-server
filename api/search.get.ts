@@ -1,5 +1,5 @@
 import { createError, getQuery, setResponseHeader, defineEventHandler } from 'h3';
-import { isContentCategory } from '@inteyvat-wiki/wiki-contracts/registry';
+import { isContentCategory } from '@inteyvat-wiki/wiki-contracts/api';
 import { get_lang } from '../utils/lang';
 import { search_term } from '../search/text';
 import { search_current } from '../search/service';

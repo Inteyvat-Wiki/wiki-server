@@ -1,4 +1,4 @@
-import type { Settings } from "~/types/settings";
+import type { Settings } from "~~/shared/settings";
 import { convertDarkHexToLightRGBA } from './color';
 
 export const escape_html = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
@@ -44,15 +44,23 @@ function strip_dollar_markers(text: string): string {
     return result;
 }
 
+/** Consume one link at a time, leaving its display placeholders for process_text. */
+export function process_character_links(text: string, targets: Readonly<Record<string, number>>) {
+    return text.replace(/{LINK#([A-Z0-9]+)}((?:(?!\{\/?LINK(?:#|\})).)*){\/LINK}/gs,
+        (_match, id: string, content: string) => Object.hasOwn(targets, id)
+            ? `<span class="linked_content" data-id="${targets[id]}">${content}</span>` : content);
+}
+
 type TextMode = 'html' | 'plain';
 export function process_text(value: string, settings: Settings, t: Function, mode?: TextMode): string;
 export function process_text(value: null, settings: Settings, t: Function, mode?: TextMode): null;
 export function process_text(value: string | null, settings: Settings, t: Function, mode?: TextMode): string | null;
 export function process_text(value: string | null, settings: Settings, t: Function, mode: TextMode = 'html') {
     // Most list names and map labels are already display text.
-    if (!value || !/^#|[$<{\n]/.test(value)) return value;
+    if (!value || !/^#|[$<{\r\n]|\\n/.test(value)) return value;
     let text = value.includes('$') ? strip_dollar_markers(value) : value;
     if (text.startsWith('#')) text = text.slice(1);
+    text = text.replace(/\\n|\r\n?/g, '\n');
     if (mode === 'html') text = text.replace(/\n/g, '<br>');
     text = text.replace(
         /{LAYOUT_MOBILE#([^{}]*)}{LAYOUT_PC#([^{}]*)}{LAYOUT_PS#([^{}]*)}/gi,

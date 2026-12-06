@@ -1,13 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { TextDecoder } from 'node:util';
-import { CONTENT_CATEGORIES } from '@inteyvat-wiki/wiki-contracts/registry';
+import { CONTENT_CATEGORIES } from '@inteyvat-wiki/wiki-contracts/export';
 import { isWikiId } from '@inteyvat-wiki/wiki-contracts/ids';
 import { isMapCatalogue, isMapScene, isMapSceneIndex, isMapTaskDependencies } from '@inteyvat-wiki/wiki-contracts/map';
 import { isUploadPath, type UploadManifest } from '@inteyvat-wiki/wiki-contracts/upload';
-import { accept_content_pages, accept_export_document, parse_id_aliases, parse_id_index, parse_menu } from './content_boundary';
+import { accept_localized_pages, accept_localized_document, parse_id_aliases, parse_id_index, parse_menu } from './content_boundary';
 import { resolve_data_path } from './data_root';
 import { upload_error } from './upload_error';
-import { localize_export } from '~~/shared/export_i18n';
+import { localize_export } from './export_i18n';
 
 const locales = ['en', 'zh_hans'] as const;
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -95,7 +95,7 @@ export async function validate_upload_dataset(root: string, manifest: UploadMani
             }
             let firstPages: Map<string, string> | undefined;
             for (const lang of locales) {
-                const pages = accept_content_pages(category, await json(`${lang}/${category}/pages.json`));
+                const pages = accept_localized_pages(category, await json(`${lang}/${category}/pages.json`));
                 const pageIds = new Set(pages.map(page => page.id));
                 const memberships = new Map(pages.map(page => [page.id, JSON.stringify({
                     items: [...page.items].sort(), related: [...page.related_items].sort(),
@@ -109,7 +109,7 @@ export async function validate_upload_dataset(root: string, manifest: UploadMani
                 }
                 for (const id of ids) {
                     const document = await json(`${lang}/${category}/items/${id}.json`);
-                    accept_export_document(category, document);
+                    accept_localized_document(category, document);
                     // Categories registered in DEEP_CONTENT_GUARDS have complete
                     // structural checks. Others retain explicitly shallow guards.
                     if (!record(document) || !(typeof document.name === 'string' || (category === 'task' && document.name === null))) invalid();

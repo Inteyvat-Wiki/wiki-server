@@ -1,13 +1,12 @@
 import { createError, defineEventHandler, getQuery, setResponseHeader } from 'h3';
 import { useNitroApp } from 'nitropack/runtime';
-import { isContentCategory, type ContentPage } from '@inteyvat-wiki/wiki-contracts/registry';
+import { isContentCategory, type ContentPages, type DisplayResponse, type SearchKind,
+    type MapSceneDisplayResponse, type MapSceneIndexDisplayResponse, type MapCataloguePageDisplayResponse } from '@inteyvat-wiki/wiki-contracts/api';
 import { isWikiId } from '@inteyvat-wiki/wiki-contracts/ids';
-import type { MapSceneIndex } from '@inteyvat-wiki/wiki-contracts/map';
 import { CONTENT_ROUTES, content_item_path } from '~~/shared/content_routes';
 import { DATA_RELEASE_HEADER } from '~~/shared/data_release';
 import { resolve_map_location } from '~~/shared/map_location';
 import { ordered_hits, response_fields, field_position, type HitDoc } from '~~/shared/search_order';
-import type { SearchKind } from '~~/shared/search';
 import { get_wiki_data_release } from '../../utils/data_root';
 import { search_term } from '../../search/text';
 import { get_lang } from '../../utils/lang';
@@ -37,19 +36,19 @@ export default defineEventHandler(async event=>{
         if(row && typeof row==='object')docs.push({kind,id,fields:response_fields(kind,id,row as Record<string,unknown>)});
     }
     if(category==='map'){
-        const {scenes}=await read<MapSceneIndex>('/api/map/scenes',undefined,true);
+        const {scenes}=await read<MapSceneIndexDisplayResponse>('/api/map/scenes',undefined,true);
         const loc=resolve_map_location(query,scenes);
         const scene=loc.location?.scene ?? (scenes.find(s=>s.id==='teyvat')||scenes[0])?.id;
-        if(scene)accept('scene',scene,await read('/api/map/scenes/'+encodeURIComponent(scene)));
+        if(scene)accept('scene',scene,await read<MapSceneDisplayResponse>('/api/map/scenes/'+encodeURIComponent(scene)));
         if(typeof record==='string'){
-            const batch=await read<{items:unknown[]}>('/api/map/catalogue',{id:record});accept('record',record,batch.items[0]);
+            const batch=await read<MapCataloguePageDisplayResponse>('/api/map/catalogue',{id:record});accept('record',record,batch.items[0]);
         }
     }else {
-        const pages=await read<ContentPage<typeof category>[]>(CONTENT_ROUTES[category].pages,undefined,true);
+        const pages=await read<ContentPages<typeof category>>(CONTENT_ROUTES[category].pages,undefined,true);
         const owner=pages.find(p=>p.id===page);
         if(!owner)throw createError({statusCode:404,message:'Unknown page'});
         members.push(...new Set([...owner.items,...owner.related_items]));
-        for(const id of members)accept('item',id,await read(content_item_path(category,id)));
+        for(const id of members)accept('item',id,await read<DisplayResponse<typeof category>>(content_item_path(category,id)));
     }
     const index=field_position(ordered_hits(docs,members),field,Number(occ));
     setResponseHeader(event,'cache-control','no-store');

@@ -1,4 +1,4 @@
-import type { Settings } from '~/types/settings';
+import type { Settings } from '~~/shared/settings';
 import type { ArchiveCategory, ArchiveItem, ArchivePage } from '@inteyvat-wiki/wiki-contracts/archive';
 import { response_text } from './response_text';
 

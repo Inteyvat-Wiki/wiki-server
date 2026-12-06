@@ -1,8 +1,8 @@
-import type { Character } from '#server/types/raw_character';
+import type { LocalizedDocument } from '@inteyvat-wiki/wiki-contracts/export';
 
 // These references point to fixed source skill rows, not a user-selected level.
 // Snapshot their values before the skill-detail formatter fills missing display levels.
-export function character_parameter_text(character: Pick<Character, 'skills' | 'talents'>) {
+export function character_parameter_text(character: Pick<LocalizedDocument<'character'>, 'skills' | 'talents'>) {
     const parameters = new Map<number, Record<string, number>>();
     for (const skill of character.skills) {
         if (!skill.sub_ids || !skill.params) continue;

@@ -2,7 +2,7 @@ import { visitRegExpAST } from '@eslint-community/regexpp';
 import { parse_regex_pattern } from './regex_plan';
 import { RE2JS } from 're2js';
 import { createError } from 'h3';
-import type { SearchRange } from '../../shared/search';
+import type { SearchRange } from '@inteyvat-wiki/wiki-contracts/api';
 
 const invalid=()=>createError({statusCode:400,statusMessage:'Invalid or unsupported regular expression'});
 export const regex_budget_error=()=>createError({statusCode:422,statusMessage:'Regular expression is too broad; narrow your search'});

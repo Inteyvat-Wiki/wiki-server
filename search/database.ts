@@ -1,12 +1,12 @@
 import { DatabaseSync } from 'node:sqlite';
 import { codepoint_ranges, normalize_text } from '../../shared/search_ranges';
 import { display_matches, substitute_names, type Names } from './names';
-import type { HitPath, SearchCategory, SearchKind, SearchRange, SearchResponse, SearchResult } from '~~/shared/search';
+import type { HitPath, SearchCategory, SearchKind, SearchRange, SearchResponse, SearchResult } from '@inteyvat-wiki/wiki-contracts/api';
 import { regex_budget_error, type RegexQuery, type SearchNeedle } from './regex';
 import { regex_plan } from './regex_plan';
 
 // Bump for changes to rendering, normalization, default settings or indexing semantics.
-export const SEARCH_VERSION = 3;
+export const SEARCH_VERSION = 4;
 export type Owner = { lang: string; category: SearchCategory; id: string; name: string; href: string };
 export type Variant = 1 | 2;
 

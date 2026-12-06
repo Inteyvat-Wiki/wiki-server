@@ -1,6 +1,6 @@
 import { escape_html, process_text } from '#server/utils/text';
 import { convertDarkHexToLightRGBA } from '#server/utils/color';
-import type { Settings } from '~/types/settings';
+import type { Settings } from '~~/shared/settings';
 
 // Shared by archives and misc: only markup generated here may reach InlineText's SSR path.
 export function create_archive_text_processor(settings: Settings, t: Function) {

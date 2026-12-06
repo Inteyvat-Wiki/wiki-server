@@ -3,9 +3,9 @@ import { mkdirSync, lstatSync, unlinkSync, renameSync, closeSync, openSync, fsyn
 import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createError } from 'h3';
-import type { SearchResponse } from '~~/shared/search';
-import { item_text_fields, map_text_fields } from '~~/shared/text_fields';
-import { index_locale_messages } from '~~/shared/locale_messages';
+import type { SearchResponse } from '@inteyvat-wiki/wiki-contracts/api';
+import { item_text_fields, map_text_fields } from '../utils/text_fields';
+import { index_locale_messages } from '../utils/locale_messages';
 import { assert_real_directory, get_wiki_base_root, read_wiki_release } from '../utils/data_root';
 import { create_writer, SEARCH_VERSION, query_index } from './database';
 import { with_scan_reads } from '../utils/scan_scope';

@@ -1,11 +1,10 @@
-import type { ContentCategory, ContentContractMap, ExportDocument, ContentPages } from '@inteyvat-wiki/wiki-contracts/registry';
-import { isContentCategory, DEEP_CONTENT_GUARDS } from '@inteyvat-wiki/wiki-contracts/registry';
+import { isContentCategory, DEEP_CONTENT_GUARDS, type ContentCategory, type LocalizedDocument, type LocalizedPage, type LocalizedPages } from '@inteyvat-wiki/wiki-contracts/export';
 import { isPageDataTrait } from '@inteyvat-wiki/wiki-contracts/common';
 import { is_archive_category, is_misc_type, TUTORIAL_CATEGORIES } from '@inteyvat-wiki/wiki-contracts/category';
 import { isLoadingSituation, isMessageKind } from '@inteyvat-wiki/wiki-contracts/misc';
 import { ARCHIVE_TYPES, CARD_TYPES } from '@inteyvat-wiki/wiki-contracts/archive';
 import { isWikiId } from '@inteyvat-wiki/wiki-contracts/ids';
-import type { Menu } from '@inteyvat-wiki/wiki-contracts/menu';
+import type { Menu } from '@inteyvat-wiki/wiki-contracts/api';
 
 function record(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -49,19 +48,12 @@ function check_directory_metadata(category: ContentCategory, value: Record<strin
 }
 
 /** INTERNAL TRUST BOUNDARY, not a deep validator.
- * Published exporter output is trusted only after the checks below. Nested documents
+ * Input has already been localized; raw parameters are still present. Nested documents
  * (skills, dialogues, complete message graphs, etc.) and category-specific page
- * fields are NOT exhaustively validated, except the seven categories registered in DEEP_CONTENT_GUARDS.
- * Keep the unchecked conversion here, never
- * reintroduce caller-selected result types into read_object/read_pages.
+ * fields are not exhaustively validated unless registered in DEEP_CONTENT_GUARDS.
+ * Keep the unchecked conversions here; callers select a category, never a result type.
  */
-function trust_export<C extends ContentCategory, K extends 'document' | 'page'>(
-    _category: C, _kind: K, value: unknown,
-): ContentContractMap[C][K] {
-    return value as ContentContractMap[C][K];
-}
-
-export function accept_export_document<C extends ContentCategory>(category: C, value: unknown): ExportDocument<C> {
+export function accept_localized_document<C extends ContentCategory>(category: C, value: unknown): LocalizedDocument<C> {
     assert_content_category(category);
     if (!record(value)) throw new Error(`Invalid ${category} document container`);
     check_directory_metadata(category, value);
@@ -77,10 +69,10 @@ export function accept_export_document<C extends ContentCategory>(category: C, v
     }
     const guard = DEEP_CONTENT_GUARDS[category];
     if (guard && !guard.document(value)) throw new Error(`Invalid ${category} document`);
-    return trust_export(category, 'document', value);
+    return value as LocalizedDocument<C>;
 }
 
-export function accept_content_pages<C extends ContentCategory>(category: C, value: unknown): ContentPages<C> {
+export function accept_localized_pages<C extends ContentCategory>(category: C, value: unknown): LocalizedPages<C> {
     assert_content_category(category);
     if (!Array.isArray(value)) throw new Error(`Invalid ${category} pages container`);
     return value.map(page => {
@@ -88,7 +80,7 @@ export function accept_content_pages<C extends ContentCategory>(category: C, val
         const guard = DEEP_CONTENT_GUARDS[category];
         if (guard && !guard.page(page)) throw new Error(`Invalid ${category} page`);
         check_directory_metadata(category, page);
-        return trust_export(category, 'page', page);
+        return page as LocalizedPage<C>;
     });
 }
 

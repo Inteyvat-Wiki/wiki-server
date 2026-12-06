@@ -1,7 +1,6 @@
 import type { Settings } from '../../shared/settings';
-import type { SearchRange } from '../../shared/search';
+import { SEARCH_NAME_TOKENS, type SearchRange } from '@inteyvat-wiki/wiki-contracts/api';
 
-import { SEARCH_NAME_TOKENS } from '../../shared/search';
 export type Names = readonly [string,string,string];
 export function display_names(settings:Settings,t:Function):Names {
     return [settings.traveller_name || String(t('settings.default_traveller_name')),

@@ -1,9 +1,9 @@
 import { parseDocument } from 'htmlparser2';
 import { parse_inline_links } from '@inteyvat-wiki/wiki-contracts/inline_link';
 import { createError } from 'h3';
-import { transform_text_fields, visit_text_fields, type TextFields } from '~~/shared/text_fields';
+import { transform_text_fields, visit_text_fields, type TextFields } from '../utils/text_fields';
 
-import type { FieldMatch, HitPath, WithSearchHits } from '~~/shared/search';
+import type { FieldMatch, HitPath, WithSearchHits } from '@inteyvat-wiki/wiki-contracts/api';
 import { codepoint_ranges, normalize_text } from '../../shared/search_ranges';
 import { display_matches, substitute_names, TEMPLATE_NAMES, valid_slots, type Names } from './names';
 import { escape_html } from '../utils/text';

@@ -1,6 +1,6 @@
-import type { ContentCategory } from '@inteyvat-wiki/wiki-contracts/registry';
-import type { Settings } from '~/types/settings';
-import { item_text_fields, page_text_fields, transform_text_fields } from '~~/shared/text_fields';
+import type { ContentCategory } from '@inteyvat-wiki/wiki-contracts/api';
+import type { Settings } from '~~/shared/settings';
+import { item_text_fields, page_text_fields, transform_text_fields } from './text_fields';
 import { create_archive_text_processor } from './archive_text';
 import { escape_html, process_text } from './text';
 import { page_search_term } from '../search/request';
