@@ -70,7 +70,7 @@ export type Writer = ReturnType<typeof create_writer>;
 
 // Verify unique segments before pagination/grouping. Existing on-disk indexes contain all required data.
 function regex_candidates(db:DatabaseSync,q:RegexQuery,lang:string,category:string|null,variant:number,differences:boolean){
-    const plan=regex_plan(q.source), args:(string|number)[]=plan?[plan,lang]:[lang];
+    const {grams,literal}=regex_plan(q.source), args:(string|number)[]=grams?[grams,lang]:[lang];
     let scope='';
     if(category || (!differences && variant!==3)){
         const predicates=['o.segment=s.id'];
@@ -78,12 +78,17 @@ function regex_candidates(db:DatabaseSync,q:RegexQuery,lang:string,category:stri
         if(!differences && variant!==3){predicates.push('(o.variants & ?)!=0');args.push(variant);}
         scope=' AND EXISTS (SELECT 1 FROM occurrence o JOIN page p ON p.id=o.page WHERE '+predicates.join(' AND ')+')';
     }
-    const from=plan?'grams JOIN segment s ON s.id=grams.rowid WHERE grams MATCH ? AND':'segment s WHERE';
+    const from=grams?'grams JOIN segment s ON s.id=grams.rowid WHERE grams MATCH ? AND':'segment s WHERE';
     const ids=db.prepare('SELECT s.id FROM '+from+' s.lang=?'+scope+' LIMIT 6001').all(...args);
     if(ids.length>6000)throw regex_budget_error();
-    const read=db.prepare('SELECT id,body FROM segment WHERE id IN (SELECT value FROM json_each(?))');
+    // Keep the existing cap before reading any bodies. Gram matches need not
+    // have their grams adjacent or in order, so filter them before spending RE2 work.
+    const literalFilter=literal?' AND instr(body,?)>0':'';
+    const read=db.prepare('SELECT id,body FROM segment WHERE id IN (SELECT value FROM json_each(?))'+literalFilter);
+    const readArgs=[JSON.stringify(ids.map(r=>Number(r.id)))];
+    if(literal)readArgs.push(literal);
     const verified=new Map<number,SearchRange[]>(), exact:Record<number,number>={};
-    for(const row of read.iterate(JSON.stringify(ids.map(r=>Number(r.id))))){
+    for(const row of read.iterate(...readArgs)){
         const id=Number(row.id),body=String(row.body);
         const hits=q.ranges(body);
         if(!hits.length)continue;

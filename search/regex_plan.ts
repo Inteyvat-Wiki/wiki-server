@@ -124,14 +124,31 @@ function alternatives(branches: AST.Alternative[], slots: Set<number>, depth: nu
     }));
 }
 
-/** FTS5 MATCH over grams.tokens, or undefined to omit MATCH entirely. */
-export function regex_plan(pattern: string): string | undefined {
-    if (pattern.length > 512) return undefined;
+/** A cheap second filter on the original text, not on the NFC/case-folded index. */
+function required_literal(ast: AST.Pattern, slots: Set<number>): string | undefined {
+    // Keep this deliberately conservative: no alternatives, quantifiers, classes
+    // or joins across assertions/slots. Only plain ASCII runs, which a name
+    // slot (encoded as one non-ASCII character) cannot introduce into a match.
+    if (ast.alternatives.length !== 1) return;
+    let longest = '', run = '';
+    for (const atom of ast.alternatives[0]!.elements) {
+        if (atom.type === 'Character' && !slots.has(atom.start) && atom.value >= 32 && atom.value <= 126) {
+            run += String.fromCodePoint(atom.value);
+            if (run.length > longest.length) longest = run;
+        } else run = '';
+    }
+    return longest.length >= 3 ? longest : undefined;
+}
+
+export function regex_plan(pattern: string): { grams?: string; literal?: string } {
+    if (pattern.length > 512) return {};
     try {
         const { ast, slots } = parse_regex_pattern(pattern);
-        return alternatives(ast.alternatives, slots, 0);
+        const grams = alternatives(ast.alternatives, slots, 0);
+        // Only inspect body after FTS narrows the scan; there is no body index.
+        return grams ? { grams, literal: required_literal(ast, slots) } : {};
     } catch {
         // Validation is the engine's job. Unsupported syntax must not narrow a scan.
-        return undefined;
+        return {};
     }
 }

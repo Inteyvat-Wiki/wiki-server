@@ -26,12 +26,26 @@ const db=new DatabaseSync(':memory:');
 try {
     const w=create_writer(db),page=w.page({lang:'en',category:'book',id:'one',name:'Test',href:'/book/one'});
     for(let i=0;i<6002;i++)w.text('en',[page],'item','one',['values',i],'word #'+i,1);
+    // Together these decoys exceed the regex text budget. Each has every
+    // indexed bigram in "Hu Tao", but none contains the contiguous phrase.
+    const decoy='Hu, u T, Ta! '.repeat(1_600);
+    for(let i=0;i<110;i++)w.text('en',[page],'item','one',['decoys',i],decoy+i,1);
     w.text('en',[page],'item','one',['note'],'🙂qXqX',1);
+    w.text('en',[page],'item','one',['line'],'🙂Hu Tao / Hu Tao',1);
     w.finish('release','version');
     const search=term=>query_index(db,re(term),'en',null,1,20,0,['a','b','c']);
     assert.throws(()=>search('word'),e=>e.statusCode===422);
     assert.throws(()=>search('.'),e=>e.statusCode===422);
     const field=search('🙂(qX)+').results[0].fields[0];
     assert.deepEqual(field.ranges,[{start:0,end:5}]);
+    for(const term of ['Hu Tao','\\bHu Tao\\b','\\u0048u Tao']){
+        for(const category of [null,'book']){
+            const result=query_index(db,re(term),'en',category,1,20,0,['a','b','c']);
+            assert.equal(result.results.length,1);
+            assert.deepEqual(result.results[0].fields.map(f=>[f.path,f.ranges]),[
+                [['line'],[{start:1,end:7},{start:10,end:16}]],
+            ]);
+        }
+    }
 } finally {db.close();}
 console.log('Regex: common syntax, Unicode offsets, atomic names, limits, exact ranges and unchanged index format passed.');

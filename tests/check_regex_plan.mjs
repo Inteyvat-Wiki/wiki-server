@@ -9,6 +9,7 @@ const alias = { '~~': fileURLToPath(new URL('../../', import.meta.url)) };
 const jiti = createJiti(import.meta.url, { fsCache: false, alias });
 const { parse_regex_pattern, regex_plan } = await jiti.import('../search/regex_plan.ts');
 const { create_writer } = await jiti.import('../search/database.ts');
+const grams = raw => regex_plan(raw).grams;
 
 // Audit the small Unicode allowlist against the running Node/ICU tables.
 // All its members are fixed points. None can combine backward; only the
@@ -26,12 +27,16 @@ for (let cp = 0; cp <= 0x10ffff; cp++) {
 
 for (const raw of ['', '.*', '^$', 'a', 'e\u0301', 'Σ', '가', ' ', '[^龙]', '[雪\\d]',
     '(?:胡桃)?', '(?:胡桃|\\d+)', '(?:钟离|)', '(?i)wiki', '\\Q钟离\\E', '(', '长'.repeat(513)])
-    assert.equal(regex_plan(raw), undefined, raw);
-assert.equal(regex_plan('cat'), 'b63z61');
-assert.equal(regex_plan('龙'), 'u9f99');
-assert.equal(regex_plan('胡桃'), 'b80e1z6843');
-assert.equal(regex_plan('e\u0301雪'), 'u96ea');
-assert.equal(regex_plan('\\u{96ea}'), 'u96ea');
+    assert.deepEqual(regex_plan(raw), {}, raw);
+assert.equal(grams('cat'), 'b63z61');
+assert.equal(grams('龙'), 'u9f99');
+assert.equal(grams('胡桃'), 'b80e1z6843');
+assert.equal(grams('e\u0301雪'), 'u96ea');
+assert.equal(grams('\\u{96ea}'), 'u96ea');
+assert.equal(regex_plan('\\bHu Tao\\b').literal, 'Hu Tao');
+assert.equal(regex_plan('Hu Tao|Zhongli').literal, undefined);
+assert.equal(regex_plan('abc(?:XYZ)?DEF').literal, 'abc');
+assert.equal(regex_plan('abc{#0}DEF').literal, 'abc');
 
 const slot0 = '\ufdd0', slot1 = '\ufdd1', slot2 = '\ufdd2';
 // Both consumers use AST offsets, not original-source indices or code points.
@@ -49,7 +54,7 @@ for (const base of [undefined, 0xfdd9]) {
 }
 for (const raw of ['#', '雪#', '{#', '{#}', '{#3}', '{#01}', '[{#0}]', '[#]', '\\{#0\\}', '\\\\#']) {
     assert.throws(() => parse_regex_pattern(raw), SyntaxError, raw);
-    assert.equal(regex_plan(raw), undefined);
+    assert.deepEqual(regex_plan(raw), {});
 }
 for (const prefix of ['\\[', '[\\]]', '[{\\x230}]', '\\\\', '\\{\\u00230\\}']) {
     const { ast, slots } = parse_regex_pattern(prefix + '{#2}');
@@ -96,7 +101,7 @@ try {
     let matches = 0, planned = 0;
     for (const [raw, oracle = raw] of cases) {
         const re = RE2JS.compile(oracle);
-        const plan = regex_plan(raw);
+        const { grams: plan, literal } = regex_plan(raw);
         if (plan) assert.match(plan, /^(?:[() ]|AND|OR|u[0-9a-f]+|b[0-9a-f]+z[0-9a-f]+)+$/);
         const candidates = plan && new Set(query.all(plan).map(r => r.id));
         if (plan) planned++;
@@ -105,6 +110,7 @@ try {
             if (!re.test(subject)) continue;
             witnesses++;
             assert.ok(!candidates || candidates.has(id), JSON.stringify({ raw, body, plan }));
+            assert.ok(!literal || body.includes(literal), JSON.stringify({ raw, body, literal }));
         }
         assert.ok(witnesses, 'missing positive fixture: ' + raw);
         matches += witnesses;
@@ -115,7 +121,7 @@ try {
         ['胡桃|钟离', '钟离', '胡离'], ['foo|bar', 'bar', 'ABC'], ['风{#0}+雪', '风{#0}{#0}雪', '风雪'],
         ['{#0}', '{#0}', '{#1}'], ['[雪龙]', '龙', '草木'], ['AB{2}C', 'ABBC', 'ABC'],
     ]) {
-        const ids = new Set(query.all(regex_plan(raw)).map(r => r.id));
+        const ids = new Set(query.all(grams(raw)).map(r => r.id));
         assert.ok(ids.has(rows.find(r => r.body === hit).id), raw);
         assert.ok(!ids.has(rows.find(r => r.body === miss).id), raw);
     }
