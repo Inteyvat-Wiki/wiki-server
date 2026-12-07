@@ -88,7 +88,7 @@ curl -fsSG 'http://localhost:4000/api/search' --data-urlencode 'q={#0}' --data '
 | 方法与路径 | 返回／作用 |
 | --- | --- |
 | `GET /api/admin/data` | `{schema,releaseId,limits}`。未发布时 `releaseId` 为 `null`。 |
-| `POST /api/admin/data` | 上传完整快照，成功返回 `{schema,releaseId,fileCount,totalBytes}`。从前次 GET 取 releaseId（首次为 `none`），放入 `x-wiki-base-release`；不是 multipart 或 zip。通常应直接用 [wiki-data 发布客户端](https://github.com/Inteyvat-Wiki/wiki-data#readme)。 |
+| `POST /api/admin/data` | 上传完整快照，成功返回 `{schema,releaseId,fileCount,totalBytes}`。从前次 GET 取 releaseId（首次为 `none`），放入 `x-wiki-base-release`；不是 multipart 或 zip。通常应直接用 [wiki-release 发布客户端](https://github.com/Inteyvat-Wiki/wiki-release#readme)。 |
 | `GET /api/admin/search` | 查询 `current,index,ready,fresh,buildingHere,failedRelease` 等状态。`ready` 表示已有索引，`fresh` 才表示匹配当前 release 与索引格式。 |
 | `POST /api/admin/search` | 请求强制重建，返回 HTTP 202 和 `{scheduled}`；随后轮询 GET 直到建库完成。 |
 
