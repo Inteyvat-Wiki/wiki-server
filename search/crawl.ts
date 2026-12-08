@@ -1,7 +1,7 @@
 import { CONTENT_CATEGORIES, SEARCH_NAME_TOKENS, type ContentPages, type ContentPage, type ContentCategory,
     type DisplayResponse, type SearchKind, type MapSceneDisplayResponse, type MapSceneIndexDisplayResponse, type MapCataloguePageDisplayResponse } from '@inteyvat-wiki/wiki-contracts/api';
 import { entry_page_path, MAP_PAGE_PATH, map_location_path, map_place_path } from '~~/shared/page_routes';
-import { LOCALES, DEFAULT_LOCALE } from '~~/shared/i18n';
+import { localized_path, PUBLISHED_LANGUAGE_CODES } from '~~/shared/i18n';
 import { CONTENT_ROUTES, content_item_path } from '~~/shared/content_routes';
 import { DATA_RELEASE_HEADER } from '~~/shared/data_release';
 import { item_text_fields, map_text_fields, type TextFields } from '../utils/text_fields';
@@ -13,9 +13,9 @@ export async function crawl_search(writer: Writer, release: string, fetch: Local
     // The whole crawl uses public display handlers with fixed settings. No
     // admin credential, user-provided host, raw export or UI filter is involved.
     let requests = 0;
-    for (const {code: lang} of LOCALES) for (const traveller of ['aether','lumine'] as const) {
+    for (const lang of PUBLISHED_LANGUAGE_CODES) for (const traveller of ['aether','lumine'] as const) {
         const variant: Variant = traveller === 'aether' ? 1 : 2;
-        const localized = (href: string) => lang === DEFAULT_LOCALE ? href : '/' + lang + href;
+        const localized = (href: string) => localized_path(href, lang);
         async function get<T>(path: string, extra: Record<string,string> = {}): Promise<T> {
             if (requests++ % 64 === 0) {
                 check(); writer.checkpoint();

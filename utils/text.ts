@@ -77,10 +77,15 @@ export function process_text(value: string | null, settings: Settings, t: Functi
         }
     );
 
-    text = text.replace(/{M#([^{}]+)}/g, (_match, content) => { return settings.traveller == 'aether' ? content : ''; });
-    text = text.replace(/{F#([^{}]+)}/g, (_match, content) => { return settings.traveller == 'lumine' ? content : ''; });
+    // A language can omit one traveller variant, e.g. Italian "del{F#la}{M#}".
+    text = text.replace(/{M#([^{}]*)}/g, (_match, content) => { return settings.traveller == 'aether' ? content : ''; });
+    text = text.replace(/{F#([^{}]*)}/g, (_match, content) => { return settings.traveller == 'lumine' ? content : ''; });
     text = text.replace(/{MATEAVATAR#SEXPRO\[INFO_MALE_PRONOUN_BOYD\|INFO_FEMALE_PRONOUN_GIRLD\]}/g,
         (_match) => { return settings.traveller == 'lumine' ? t('text.prince') : t('text.princess'); }
+    );
+    // ManualTextMap's first-person variant is distinct in languages such as Japanese.
+    text = text.replace(/{MATEAVATAR#SEXPRO\[INFO_MALE_PRONOUN_BOYFIRST\|INFO_FEMALE_PRONOUN_GIRLFIRST\]}/g,
+        () => settings.traveller === 'lumine' ? t('text.mate_first_male') : t('text.mate_first_female')
     );
     text = text.replace(/{PLAYERAVATAR#SEXPRO\[INFO_MALE_PRONOUN_HE\|INFO_FEMALE_PRONOUN_SHE\]}/g,
         (_match) => { return settings.traveller == 'lumine' ? t('text.pronoun_she') : t('text.pronoun_he'); }

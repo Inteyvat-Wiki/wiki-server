@@ -6,7 +6,7 @@ import { regex_budget_error, type RegexQuery, type SearchNeedle } from './regex'
 import { regex_plan } from './regex_plan';
 
 // Bump for changes to rendering, normalization, default settings or indexing semantics.
-export const SEARCH_VERSION = 4;
+export const SEARCH_VERSION = 5;
 export type Owner = { lang: string; category: SearchCategory; id: string; name: string; href: string };
 export type Variant = 1 | 2;
 

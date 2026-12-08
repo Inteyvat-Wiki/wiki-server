@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { TextDecoder } from 'node:util';
-import { CONTENT_CATEGORIES } from '@inteyvat-wiki/wiki-contracts/export';
+import { CONTENT_CATEGORIES, isContentCategory } from '@inteyvat-wiki/wiki-contracts/export';
 import { isWikiId } from '@inteyvat-wiki/wiki-contracts/ids';
+import { isLocaleCode, PUBLISHED_LANGUAGE_CODES } from '@inteyvat-wiki/wiki-contracts/language';
 import { isMapCatalogue, isMapScene, isMapSceneIndex, isMapTaskDependencies } from '@inteyvat-wiki/wiki-contracts/map';
 import { isUploadPath, type UploadManifest } from '@inteyvat-wiki/wiki-contracts/upload';
 import { accept_localized_pages, accept_localized_document, parse_id_aliases, parse_id_index, parse_menu } from './content_boundary';
@@ -9,7 +10,7 @@ import { resolve_data_path } from './data_root';
 import { upload_error } from './upload_error';
 import { localize_export } from './export_i18n';
 
-const locales = ['en', 'zh_hans'] as const;
+const file_root = (file: string) => file.slice(0, file.indexOf('/'));
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const invalid = () => upload_error(400, 'Invalid dataset structure');
 
@@ -65,22 +66,21 @@ export function validate_png(head: Buffer, tail: Buffer, size: number): void {
 /** All JSON was parsed during streaming; this pass retains only indices, never the whole dataset. */
 export async function validate_upload_dataset(root: string, manifest: UploadManifest, check: () => void): Promise<void> {
     const files = new Set(manifest.files.map(file => file.path));
-    const uncheckedLocalized = new Set(manifest.files.map(file => file.path)
-        .filter(file => locales.some(lang => file.startsWith(lang + '/'))));
+    const uncheckedLocalized = new Set([...files].filter(file => isLocaleCode(file_root(file))));
     const json = async (file: string) => {
         check();
         if (!files.has(file)) invalid();
         const value = parse_upload_json(await readFile(resolve_data_path(root, file)));
-        const locale = locales.find(lang => file.startsWith(lang + '/'));
+        const locale = file_root(file);
         // Validate the same view readers consume; never rewrite the signed/uploaded bytes.
-        if (!locale) return value;
+        if (!isLocaleCode(locale)) return value;
         uncheckedLocalized.delete(file);
         return localize_export(value, locale);
     };
     try {
         parse_menu(await json('common/menu.json'));
         // Older exports may retain this index; current native maps use the
-        // bilingual catalogue/scenes and task dependency documents below.
+        // localized catalogue/scenes and task dependency documents below.
         if (files.has('common/maps.json')) {
             const maps = await json('common/maps.json');
             if (!record(maps) || !Object.values(maps).every(ids => Array.isArray(ids) && ids.every(isWikiId))) invalid();
@@ -94,7 +94,7 @@ export async function validate_upload_dataset(root: string, manifest: UploadMani
                 if (files.has(file) && !Object.values(parse_id_aliases(await json(file))).every(id => ids.has(id))) invalid();
             }
             let firstPages: Map<string, string> | undefined;
-            for (const lang of locales) {
+            for (const lang of PUBLISHED_LANGUAGE_CODES) {
                 const pages = accept_localized_pages(category, await json(`${lang}/${category}/pages.json`));
                 const pageIds = new Set(pages.map(page => page.id));
                 const memberships = new Map(pages.map(page => [page.id, JSON.stringify({
@@ -114,15 +114,11 @@ export async function validate_upload_dataset(root: string, manifest: UploadMani
                     // structural checks. Others retain explicitly shallow guards.
                     if (!record(document) || !(typeof document.name === 'string' || (category === 'task' && document.name === null))) invalid();
                 }
-                const prefix = `${lang}/${category}/items/`;
-                for (const file of files) {
-                    if (file.startsWith(prefix) && !ids.has(file.slice(prefix.length, -5))) invalid();
-                }
             }
         }
         let firstScenes: Set<string> | undefined;
         let firstCatalogue: Set<string> | undefined;
-        for (const lang of locales) {
+        for (const lang of PUBLISHED_LANGUAGE_CODES) {
             const catalogue = await json(`${lang}/map/catalogue.json`);
             const index = await json(`${lang}/map/scenes.json`);
             if (!isMapCatalogue(catalogue) || !isMapSceneIndex(index)) return invalid();
@@ -138,9 +134,14 @@ export async function validate_upload_dataset(root: string, manifest: UploadMani
             }
         }
         if (!isMapTaskDependencies(await json('common/map/task_dependencies.json'))) invalid();
-        // Extra locale shards may be served by read_lang without belonging to an
-        // indexed shape above. Check their references too, once per localized file.
-        for (const file of uncheckedLocalized) await json(file);
+        // Check for orphaned items in one pass rather than rescanning the whole
+        // manifest for every category and locale. Other extra shards can be served
+        // by read_lang, so validate their message references as well.
+        for (const file of uncheckedLocalized) {
+            const [, category, folder, child] = file.split('/', 4);
+            if (isContentCategory(category) && folder === 'items' && child) invalid();
+            await json(file);
+        }
     } catch (error) {
         if ((error as { statusCode?: number }).statusCode) throw error;
         invalid();

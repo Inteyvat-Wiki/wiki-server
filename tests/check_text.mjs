@@ -41,17 +41,26 @@ for (const [i, token] of tokens.entries()) {
     }
 }
 assert.equal(process_text('A {M#brother}{F#sister}\n{NICKNAME}', named, translate), 'A brother<br>{#0}');
+const lumine = { ...settings, traveller: 'lumine' };
+assert.equal(process_text('del{F#la}{M#}', settings, translate), 'del');
+assert.equal(process_text('del{F#la}{M#}', lumine, translate), 'della');
+assert.equal(process_text('A{M#o}{F#}B', lumine, translate, 'plain'), 'AB');
 const { get_i18n } = await jiti.import('../utils/locale_messages.ts');
 const { localize_export } = await jiti.import('../utils/export_i18n.ts');
 const { t } = get_i18n('en').global;
 const wire = (key, params) => localize_export({ $t: 'exported.' + key, ...(params && { params }) }, 'en');
 const mateName = wire('ingame.mate_name');
-assert.equal(mateName, '{M#Aether}{F#Lumine}');
+assert.equal(mateName, '{M#Lumine}{F#Aether}');
 const mateTitle = '{MATEAVATAR#SEXPRO[INFO_MALE_PRONOUN_BOYD|INFO_FEMALE_PRONOUN_GIRLD]}';
 assert.equal(process_text(mateTitle, settings, t), 'Princess');
 assert.equal(process_text(mateTitle, { ...settings, traveller: 'lumine' }, t), 'Prince');
-assert.equal(process_text(mateName, settings, t), 'Aether');
-assert.equal(process_text(mateName, { ...settings, traveller: 'lumine' }, t), 'Lumine');
+const japanese = get_i18n('ja').global.t;
+const mateSelf = '{MATEAVATAR#SEXPRO[INFO_MALE_PRONOUN_BOYFIRST|INFO_FEMALE_PRONOUN_GIRLFIRST]}';
+assert.equal(process_text(mateSelf, settings, japanese), '私');
+assert.equal(process_text(mateSelf, lumine, japanese), '俺');
+assert.equal(process_text(mateTitle, lumine, japanese), '王子');
+assert.equal(process_text(mateName, settings, t), 'Lumine');
+assert.equal(process_text(mateName, { ...settings, traveller: 'lumine' }, t), 'Aether');
 const asHtml = create_archive_text_processor(settings, t);
 assert.equal(asHtml(wire('ingame.chapter_name.witchs_homework')), 'Witch&apos;s Homework');
 assert.equal(asHtml(wire('map.unnamed.scene', { id: "<O'Neil & Co>" })),

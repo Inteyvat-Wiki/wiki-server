@@ -31,7 +31,7 @@ curl -fsS 'http://localhost:4000/api/character/hu_tao?lang=en'
 | 杂项 `misc` | `/api/misc` | `/api/misc/:id` |
 | 装扮 `outfit` | `/api/outfits` | `/api/outfit/:id` |
 
-- `lang=zh_hans|en` 选择响应语言，缺省或不支持的值回退简体中文。`settings` 是 **URL 编码的 JSON 字符串**，可指定 `traveller`（`aether` 空 / `lumine` 荧）、`traveller_name`、`wanderer_name`、`littleone_name`。名称留空使用当前语言默认值。例如：`curl -G 'http://localhost:4000/api/task/ID' --data-urlencode 'settings={"traveller":"lumine","traveller_name":"星"}'`。
+- `lang` 可选 `zh_hans`、`zh_hant`、`de`、`en`、`es`、`fr`、`id`、`it`、`ja`、`ko`、`pt`、`ru`、`th`、`tr`、`vi`。缺省或不支持的请求值回退简体中文；已支持语言若缺少数据文件，不会改读英文数据。Wiki 界面和派生标签可使用英文补齐。`settings` 是 **URL 编码的 JSON 字符串**，可指定 `traveller`（`aether` 空 / `lumine` 荧）、`traveller_name`、`wanderer_name`、`littleone_name`。名称留空使用当前语言默认值。例如：`curl -G 'http://localhost:4000/api/task/ID' --data-urlencode 'settings={"traveller":"lumine","traveller_name":"星"}'`。
 - `GET /api/menu`：取得站点菜单。`GET /api/inline-link/:category/:name`：取得普通内联链接目标的简要信息（`name` 和可选 `icon`），不是完整详情。内联类别采用[内联链接协议](https://github.com/Inteyvat-Wiki/wiki-contracts/blob/HEAD/src/inline_link.ts)，不等同于表中数据文件夹名。地图定位链接不走此接口。
 - 图片用响应中的 `/images/…` 原地址读取（支持 GET/HEAD 和条件请求），不要从标题推算文件名。
 
@@ -93,5 +93,7 @@ curl -fsSG 'http://localhost:4000/api/search' --data-urlencode 'q={#0}' --data '
 | `POST /api/admin/search` | 请求强制重建，返回 HTTP 202 和 `{scheduled}`；随后轮询 GET 直到建库完成。 |
 
 自制上传客户端须遵循 [upload 定义](https://github.com/Inteyvat-Wiki/wiki-contracts/blob/HEAD/src/upload.ts)：Content-Type 为 `application/vnd.inteyvat-wiki.data-bundle`，依次发送 `INTEYVAT-WIKI-DATA/1\n`、4 字节大端清单长度、原始 UTF-8 清单、按清单顺序的所有文件字节、32 字节清单 SHA-256 原始摘要，然后 EOF。releaseId 为同一摘要的小写十六进制。不得压缩、拼接第二个包或仅发送本轮改动的文件。
+
+新上传必须提供全部 15 种语言的目录、条目和地图数据，且各语言的 ID 与分组成套对应。默认上限为 600,000 个文件、128 MiB 清单、256 MiB 单文件及 20 GiB 文件总量；以 `GET /api/admin/data` 返回的实际限制为准，两端须使用同版契约。
 
 **常见错误**：400 表示查询或请求格式有误；404 表示目标不存在或管理路由被代理隐藏；401 表示凭证错误；503 可表示管理接口未启用或搜索索引尚不可用。上传缺少基线返回 428，基线变化或并发发布返回 409；不要自动重试覆盖其他发布。全站正则超过处理预算返回 422，请缩小范围或表达式。

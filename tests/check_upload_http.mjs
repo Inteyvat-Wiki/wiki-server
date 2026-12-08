@@ -14,6 +14,7 @@ import * as h3 from 'h3';
 import ts from 'typescript';
 import { createJiti } from 'jiti';
 import { CONTENT_CATEGORIES } from '@inteyvat-wiki/wiki-contracts/export';
+import { PUBLISHED_LANGUAGE_CODES } from '@inteyvat-wiki/wiki-contracts/language';
 import { DATA_UPLOAD_MAGIC, DATA_UPLOAD_CONTENT_TYPE, DEFAULT_UPLOAD_LIMITS, isUploadResult, isUploadStatus } from '@inteyvat-wiki/wiki-contracts/upload';
 
 const project = fileURLToPath(new URL('../../', import.meta.url));
@@ -142,9 +143,9 @@ function snapshot(label, mutate = () => {}) {
     files.set('common/map/task_dependencies.json', json({ schema: 1, sameTaskOrder: 'ascending', edges: [] }));
     for (const category of CONTENT_CATEGORIES) {
         files.set(`common/${category}/ids.json`, json([]));
-        for (const lang of ['en', 'zh_hans']) files.set(`${lang}/${category}/pages.json`, json([]));
+        for (const lang of PUBLISHED_LANGUAGE_CODES) files.set(`${lang}/${category}/pages.json`, json([]));
     }
-    for (const lang of ['en', 'zh_hans']) {
+    for (const lang of PUBLISHED_LANGUAGE_CODES) {
         files.set(`${lang}/map/catalogue.json`, json({ schema: 1, items: [] }));
         files.set(`${lang}/map/scenes.json`, json({ schema: 1, scenes: [] }));
     }
@@ -471,7 +472,7 @@ if (process.argv.includes('--worker')) {
         }).response;
         const first = snapshot('first', files => {
             files.set('common/book/ids.json', json(['volume']));
-            for (const lang of ['en', 'zh_hans']) {
+            for (const lang of PUBLISHED_LANGUAGE_CODES) {
                 files.set(`${lang}/book/items/volume.json`, json({
                     name: 'Volume', type: null, icon: '', star: null,
                     info: [{ type: 'description', title: { $t: 'exported.book.description' }, description: '$t("source.only")' }],
@@ -548,11 +549,17 @@ if (process.argv.includes('--worker')) {
         await reject(snapshot('bad-png', files => files.set('images/bad-png.png', Buffer.alloc(68))));
         await reject(snapshot('missing-image', files => files.set('common/menu.json', json({ fixture: { icon: '/images/absent.png' } }))));
         await reject(snapshot('bad-pages', files => files.set('en/book/pages.json', json([{}]))));
+        await reject(bundle(new Map([...first.files].filter(([file]) => !file.startsWith('vi/')))));
+        await reject(bundle(new Map([...first.files].filter(([file]) => file !== 'ja/book/items/volume.json'))));
+        await reject(bundle(new Map(first.files).set('zh_hant/book/items/extra.json', first.files.get('en/book/items/volume.json'))));
+        await reject(bundle(new Map(first.files).set('vi/book/pages.json', json([
+            { id:'different', name:'Different', icon:'', star:null, show:true, items:['volume'], related_items:[], set:'different' },
+        ]))));
         await reject(snapshot('extra-locale-shard', files =>
             files.set('en/extra/labels.json', json([{ nested: { $t: 'outside.namespace' } }]))));
         await reject(snapshot('bad-message', files => {
             files.set('common/book/ids.json', json(['volume']));
-            for (const lang of ['en', 'zh_hans']) files.set(`${lang}/book/items/volume.json`, json({
+            for (const lang of PUBLISHED_LANGUAGE_CODES) files.set(`${lang}/book/items/volume.json`, json({
                 name: 'Volume', type: null, icon: '', star: null,
                 info: [{ type: 'description', title: { $t: 'exported.not_registered' }, description: '' }],
             }));
@@ -583,7 +590,7 @@ if (process.argv.includes('--worker')) {
         const pin = request(port, '/api/pin').response; await instance.pinReady;
         const second = snapshot('second', files => {
             files.set('common/book/ids.json', json(['one']));
-            for (const lang of ['en', 'zh_hans']) {
+            for (const lang of PUBLISHED_LANGUAGE_CODES) {
                 files.set(`${lang}/book/pages.json`, json([{ id: 'one', name: lang, icon: '/images/second.png', star: null,
                     show: lang === 'en', items: ['one'], related_items: [], set: lang }]));
                 files.set(`${lang}/book/items/one.json`, json({ name: lang, icon: '/images/second.png', star: null, type: null, info: [] }));
