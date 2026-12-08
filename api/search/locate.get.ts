@@ -47,10 +47,15 @@ export default defineEventHandler(async event=>{
         const pages=await read<ContentPages<typeof category>>(CONTENT_ROUTES[category].pages,undefined,true);
         const owner=pages.find(p=>p.id===page);
         if(!owner)throw createError({statusCode:404,message:'Unknown page'});
-        members.push(...new Set([...owner.items,...owner.related_items]));
+        members.push(...new Set(owner.items));
         for(const id of members)accept('item',id,await read<DisplayResponse<typeof category>>(content_item_path(category,id)));
     }
-    const index=field_position(ordered_hits(docs,members),field,Number(occ));
+    const hits=ordered_hits(docs,members);
+    const index=field_position(hits,field,Number(occ));
+    const matched=index===-1?undefined:hits[index];
     setResponseHeader(event,'cache-control','no-store');
-    return {hit:index===-1?null:index+1};
+    if(!matched)return {hit:null};
+    return members.length>1 && matched.field.kind==='item'
+        ? {hit:matched.itemHit,item:matched.field.id}
+        : {hit:matched.itemHit};
 });

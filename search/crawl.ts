@@ -41,14 +41,15 @@ export async function crawl_search(writer: Writer, release: string, fetch: Local
                 if (!owners.has(id)) owners.set(id,new Set());
                 owners.get(id)!.add(owner);
             }
-            for (const row of rows) if (row.show) {
+            // Global search indexes single-item pages only, never collection/group pages.
+            for (const row of rows) if (row.items.length === 1) {
                 const owner = page(row);
-                for (const object of [...row.items,...row.related_items]) associate(object,owner);
+                associate(row.items[0]!, owner);
             }
-            // Directory rows provide titles, links and ownership, never searchable text.
-            for (const row of rows) if (!row.show) {
-                const missing = [...row.items,...row.related_items].filter(id => !owners.has(id));
-                if (missing.length) { const owner = page(row); for (const id of missing) associate(id,owner); }
+            // Fallback only for representative items that share their ID with a group page and lack a standalone page.
+            for (const row of rows) if (row.items.length !== 1) {
+                const missing = row.items.filter(id => !owners.has(id));
+                if (missing.length) { const owner = page(row); for (const id of missing) associate(id, owner); }
             }
             for (const [object,pages] of owners)
                 save([...pages],'item',object,await get<DisplayResponse<typeof category>>(content_item_path(category,object)),item_text_fields[category]);
